@@ -3,6 +3,7 @@
 
 local addonName, addon = ...
 local L = addon.L
+local ItemAPI = addon.ItemAPI
 
 local Module = {}
 
@@ -16,7 +17,7 @@ local isSelling = false
 -- Helper: Check if item is soulbound equipment
 ----------------------------------------------
 local function IsEquipment(itemID)
-    local _, _, _, _, _, classID = GetItemInfoInstant(itemID)
+    local classID = ItemAPI.GetItemClassIDs(itemID)
     -- Armor (4) or Weapon (2)
     return classID == 2 or classID == 4
 end
@@ -27,7 +28,7 @@ end
 local function IsTransmogKnown(itemLink)
     if not C_TransmogCollection then return false end
     
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return false end
     
     -- Get appearance ID for this item
@@ -64,7 +65,7 @@ local function GetLowestEquippedILvl()
         local slotID = GetInventorySlotInfo(slotName)
         local itemLink = GetInventoryItemLink("player", slotID)
         if itemLink then
-            local _, _, _, itemLevel = GetItemInfo(itemLink)
+            local itemLevel = ItemAPI.GetItemLevel(itemLink)
             if itemLevel and itemLevel > 0 and itemLevel < lowestILvl then
                 lowestILvl = itemLevel
             end
@@ -132,7 +133,7 @@ local function ShouldSellItem(bag, slot, itemInfo)
         return false
     end
     
-    local _, _, _, itemLevel = GetItemInfo(itemID)
+    local itemLevel = ItemAPI.GetItemLevel(itemID)
     if not itemLevel then return false end
     
     -- Check for low item level selling (soulbound only)
@@ -208,7 +209,7 @@ function Module:SellJunk()
                 local shouldSell, reason = ShouldSellItem(bag, slot, itemInfo)
                 
                 if shouldSell then
-                    local itemName, itemLink, _, _, _, _, _, _, _, _, sellPrice = GetItemInfo(itemInfo.itemID)
+                    local sellPrice = ItemAPI.GetItemSellPrice(itemInfo.itemID)
                     if sellPrice and sellPrice > 0 then
                         totalPrice = totalPrice + (sellPrice * itemInfo.stackCount)
                         

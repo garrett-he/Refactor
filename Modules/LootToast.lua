@@ -15,6 +15,7 @@ local table_insert, table_remove, wipe = table.insert, table.remove, wipe
 local string_match = string.match
 local GetTime = GetTime
 local C_Item_GetItemInfo = C_Item.GetItemInfo
+local ItemAPI = addon.ItemAPI
 local C_CurrencyInfo_GetCurrencyInfo = C_CurrencyInfo.GetCurrencyInfo
 local UnitName = UnitName
 
@@ -103,7 +104,7 @@ end
 local function IsUncollectedTransmog(itemLink)
     if not itemLink or not C_TransmogCollection then return nil end
 
-    local itemID, _, _, _, _, classID, subClassID = GetItemInfoInstant(itemLink)
+    local itemID, classID, subClassID = ItemAPI.GetItemInfoInstant(itemLink)
     if not itemID then return nil end
 
     -- Only check armor (4) and weapons (2)

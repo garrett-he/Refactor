@@ -7,7 +7,7 @@ local Module = {}
 ----------------------------------------------
 local pairs, ipairs, type, pcall = pairs, ipairs, type, pcall
 local tremove, tinsert, wipe = tremove, tinsert, wipe
-local GetItemInfo, GetItemInfoInstant = GetItemInfo, GetItemInfoInstant
+local ItemAPI = addon.ItemAPI
 local UnitIsPlayer, UnitClass, UnitReaction, GetGuildInfo = UnitIsPlayer, UnitClass, UnitReaction, GetGuildInfo
 local C_Container_GetContainerNumSlots = C_Container.GetContainerNumSlots
 local C_Container_GetContainerItemLink = C_Container.GetContainerItemLink
@@ -252,7 +252,7 @@ end
 local function CanItemBeTransmogged(itemLink)
     if not itemLink then return false end
 
-    local _, _, _, _, _, itemType, itemSubType = GetItemInfo(itemLink)
+    local itemType, itemSubType = ItemAPI.GetItemType(itemLink)
     if not itemType or (itemType ~= "Armor" and itemType ~= "Weapon") then
         return false
     end
@@ -262,10 +262,10 @@ end
 local function IsTransmogCollected(itemLink)
     if not itemLink or not C_TransmogCollection then return nil end
 
-    local itemID, _, _, _, _, classID, subClassID = GetItemInfoInstant(itemLink)
+    local itemID, classID, subClassID = ItemAPI.GetItemInfoInstant(itemLink)
     if not itemID then return nil end
 
-    local _, _, quality = GetItemInfo(itemLink)
+    local quality = ItemAPI.GetItemQuality(itemLink)
 
     -- Artifact weapons: automatically collected when obtained
     if quality == 6 or quality == Enum.ItemQuality.Artifact then
@@ -365,7 +365,7 @@ local DECOR_CACHE_DURATION = 60 -- seconds
 local function IsDecorItem(itemLink)
     if not itemLink then return false end
 
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return false end
 
     -- Check cache first
@@ -374,7 +374,7 @@ local function IsDecorItem(itemLink)
         return cached.isDecor
     end
 
-    local _, _, _, _, _, itemType, itemSubType = GetItemInfo(itemLink)
+    local _, itemSubType = ItemAPI.GetItemType(itemLink)
     if not itemSubType then return false end
 
     -- Check against all localized patterns
@@ -400,7 +400,7 @@ end
 local function GetDecorCollectionStatus(tooltip, itemLink)
     if not tooltip or not itemLink then return nil end
 
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return nil end
 
     -- Check cache first (for overlay system to reuse tooltip-parsed data)
@@ -442,7 +442,7 @@ end
 local function GetDecorOverlayStatus(itemLink)
     if not itemLink then return nil end
 
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return nil end
 
     -- Only return from cache - don't parse tooltip here
@@ -459,7 +459,7 @@ local function IsEnsembleItem(itemLink)
     if not itemLink then return false end
     if not C_Item or not C_Item.GetItemLearnTransmogSet then return false end
 
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return false end
 
     local setID = C_Item.GetItemLearnTransmogSet(itemID)
@@ -471,7 +471,7 @@ end
 local function GetEnsembleCollectionStatus(itemLink)
     if not itemLink then return nil end
 
-    local itemID = GetItemInfoInstant(itemLink)
+    local itemID = ItemAPI.GetItemID(itemLink)
     if not itemID then return nil end
 
     -- Check cache first
@@ -927,14 +927,16 @@ local function OnTooltipSetUnit(tooltip)
 end
 
 local function OnTooltipSetItem(tooltip)
-    if not isEnabled or not tooltip.GetItem then return end
+    -- Only the player's own tooltip: other addons (Pawn, ...) run private tooltips
+    -- through the same post-call hook and must not be modified.
+    if not isEnabled or tooltip ~= GameTooltip or not tooltip.GetItem then return end
 
     local _, link = tooltip:GetItem()
     if not link then return end
 
     -- Rarity border (use cached setting)
     if cachedRarityBorder then
-        local _, _, rarity = GetItemInfo(link)
+        local rarity = ItemAPI.GetItemQuality(link)
         if rarity and rarity >= 0 then
             local color = ITEM_QUALITY_COLORS[rarity]
             if color then
@@ -1060,7 +1062,7 @@ local function OnTooltipSetItem(tooltip)
 
     -- Item ID (use cached setting)
     if cachedShowItemID then
-        local itemID = GetItemInfoInstant(link)
+        local itemID = ItemAPI.GetItemID(link)
         if itemID then
             tooltip:AddLine("|cff808080Item ID: " .. itemID .. "|r", 0.5, 0.5, 0.5)
         end
